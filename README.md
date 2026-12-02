@@ -16,9 +16,12 @@ to [wadoscope](https://github.com/AnanthapadmanabhanA/wadoscope) (the DICOMweb
 
 ## Status
 
-v0.1 ships the **FHIR** module. DICOMweb (reusing wadoscope's fingerprint) and
-DICOM DIMSE (A-ASSOCIATE Implementation Class UID / Version Name) are planned —
-see [`DESIGN.md`](DESIGN.md).
+- **FHIR** — fingerprint via `/metadata` CapabilityStatement. ✅
+- **DICOMweb / PACS** — Orthanc `GET /system` (exact version; also the
+  CVE-2025-0896 surface) with a generic `Server`-header fallback. ✅
+- **DICOM DIMSE** — A-ASSOCIATE Implementation Class UID / Version Name. Planned.
+
+See [`DESIGN.md`](DESIGN.md) for the full v1 scope and build order.
 
 ## Install
 
@@ -31,6 +34,9 @@ pip install -e .
 ```bash
 # fingerprint a FHIR server via its /metadata CapabilityStatement
 medscope fhir https://fhir.example.org/fhir
+
+# fingerprint a DICOMweb / PACS server (Orthanc /system, then Server header)
+medscope dicomweb http://pacs.example.org:8042
 
 # several targets, JSON output, skip TLS verification (lab use)
 medscope fhir https://a/fhir https://b/fhir --json --insecure
@@ -74,14 +80,19 @@ them to a server fingerprint would be a false positive.
 ## Try it locally
 
 ```bash
-# terminal 1 — a zero-dependency mock FHIR server
+# FHIR — terminal 1
 MEDSCOPE_MOCK=hapi-vuln python3 lab/mock_fhir.py 8080
-
 # terminal 2
 medscope fhir http://127.0.0.1:8080
+
+# DICOMweb — terminal 1
+MEDSCOPE_MOCK=orthanc-vuln python3 lab/mock_dicomweb.py 8042
+# terminal 2
+medscope dicomweb http://127.0.0.1:8042
 ```
 
-`MEDSCOPE_MOCK` profiles: `hapi-vuln`, `hapi-patched`, `firely`, `unknown`.
+`MEDSCOPE_MOCK` profiles — FHIR: `hapi-vuln`, `hapi-patched`, `firely`,
+`unknown`; DICOMweb: `orthanc-vuln`, `orthanc-patched`, `secured`.
 
 ## Tests
 

@@ -36,3 +36,18 @@ def scan_fhir(target: str, *, verify_tls: bool = True,
             detail=f"/metadata returned HTTP {fp.extra.get('status')}",
         )
     return build_finding(target, fp)
+
+
+def scan_dicomweb(target: str, *, verify_tls: bool = True,
+                  timeout: float = 10.0) -> Finding:
+    """Full DICOMweb/PACS scan for one target. Network happens only here."""
+    from ..fingerprint import dicomweb
+    from ..web.client import HttpClient
+
+    try:
+        with HttpClient(target, verify_tls=verify_tls, timeout=timeout) as client:
+            fp = dicomweb.probe(client)
+    except Exception as exc:
+        return Finding(target=target, reachable=False,
+                       detail=f"{type(exc).__name__}: {exc}")
+    return build_finding(target, fp)
