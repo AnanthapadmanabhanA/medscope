@@ -4,6 +4,22 @@ All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+- **DICOMweb / PACS module** (`medscope dicomweb`):
+  - Orthanc fingerprint via `GET /system` — returns the exact server `Version`
+    plus `ApiVersion` / `IsHttpServerSecure`; its reachability without
+    credentials is itself the CVE-2025-0896 exposure, and `IsHttpServerSecure`
+    is surfaced as a misconfiguration signal.
+  - Generic `Server`-header fallback (`<product>/<version>`) for other servers,
+    with a documented caveat that reverse proxies strip/replace the banner.
+- Verified advisory: `CVE-2025-0896` (Orthanc < 1.5.8, missing auth by default,
+  CWE-306, CVSS 9.8; CISA ICSMA-25-037-02).
+- Zero-dependency mock DICOMweb server (`lab/mock_dicomweb.py`) with
+  `orthanc-vuln` / `orthanc-patched` / `secured` profiles.
+- 11 more tests (pure parsers, probe fallback, end-to-end advisory match).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

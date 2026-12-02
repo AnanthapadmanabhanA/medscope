@@ -19,3 +19,13 @@ fhir:
   "Medplum": medplum
   "Aidbox": aidbox
   "Google Cloud Healthcare": google-cloud-healthcare
+
+# DICOMweb / PACS. The strongest signal (Orthanc) is detected in code via its
+# GET /system JSON, not here. This table is the generic fallback: a product
+# token leaked in the HTTP Server header, with the version taken from a
+# "<token>/<version>" pattern when present.
+dicomweb:
+  "Orthanc": orthanc
+  "dcm4chee": dcm4chee-arc
+  "DCM4CHEE": dcm4chee-arc
+  "MedDream": meddream
