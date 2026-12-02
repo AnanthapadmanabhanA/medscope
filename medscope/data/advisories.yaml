@@ -1,0 +1,28 @@
+# Verified advisories ONLY.
+#
+# Rules for this file (enforced by review, not code):
+#   1. Every entry is confirmed against a primary source (NVD / MITRE / OSV /
+#      GHSA / vendor advisory / CISA) and carries that source URL.
+#   2. The affected range must be expressible in the SAME version the service
+#      reports. For FHIR that is the *server* version (software.version), so a
+#      CVE in a transitive library (e.g. org.hl7.fhir.core, whose version is
+#      unrelated to the server build) does NOT belong here — mapping it to a
+#      server fingerprint would be a false positive. Such CVEs are deliberately
+#      excluded.
+#   3. version_spec is a PEP 440 specifier set. Leave it empty only when the
+#      source genuinely gives no range; the matcher will then report "review"
+#      rather than asserting "affected".
+#
+# Products with a signature but no entry here (e.g. firely-server) are still
+# *identified*; medscope reports "no advisories recorded — review NVD" for them.
+# That is intended: identify broadly, assert narrowly.
+
+hapi-fhir:
+  - cve: CVE-2021-32053
+    summary: >-
+      JPA Server denial of service: unauthenticated _history requests run a
+      SELECT COUNT requiring a full index scan; many concurrent requests exhaust
+      DB/server resources and the database can stay unavailable after the attack.
+    version_spec: "<5.4.0"
+    severity: medium          # CVSS 3.1 base 5.3 (AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L)
+    url: https://nvd.nist.gov/vuln/detail/CVE-2021-32053

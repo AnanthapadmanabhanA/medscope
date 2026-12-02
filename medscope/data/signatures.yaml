@@ -1,0 +1,21 @@
+# Fingerprint signatures: observed service string -> normalized product key.
+#
+# Keys are matched case-insensitively as a substring OR a regex against the
+# value the service reports (for FHIR, software.name from the CapabilityStatement).
+# A signature only *identifies* a product; it never asserts a vulnerability, so a
+# loose match here is low-risk — the worst case is "unidentified", not a false CVE.
+#
+# Product keys must match the keys used in advisories.yaml.
+
+fhir:
+  "HAPI FHIR": hapi-fhir
+  "Smile CDR": smile-cdr          # commercial distribution built on HAPI
+  "Firely Server": firely-server
+  "Vonk": firely-server           # Vonk was the former name of Firely Server
+  "Microsoft FHIR Server": microsoft-fhir-server
+  "Microsoft.Health": microsoft-fhir-server
+  "IBM FHIR Server": ibm-fhir-server
+  "LinuxForHealth FHIR": ibm-fhir-server   # IBM FHIR Server's open-source successor
+  "Medplum": medplum
+  "Aidbox": aidbox
+  "Google Cloud Healthcare": google-cloud-healthcare
