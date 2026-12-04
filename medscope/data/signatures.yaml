@@ -42,3 +42,17 @@ dimse:
   "1.2.40.0.13.1": dcm4che
   "1.2.826.0.1.3680043.9.3811": pynetdicom
   "1.2.826.0.1.3680043.8.498": pydicom
+
+# HL7 v2. Matched (case-insensitive substring) against the SFT Software Product
+# Name / Vendor (reliable, explicit version) and, as a fallback, MSH-3 Sending
+# Application (channel-configurable, so a weak hint). Identity only — never
+# asserts a CVE without a version.
+hl7v2:
+  "Mirth": mirth-connect
+  "NextGen Connect": mirth-connect
+  "Rhapsody": rhapsody
+  "Cloverleaf": cloverleaf
+  "Corepoint": corepoint
+  "Iguana": iguana
+  "Ensemble": intersystems-ensemble
+  "HealthShare": intersystems-healthshare

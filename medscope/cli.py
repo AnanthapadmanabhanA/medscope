@@ -10,7 +10,13 @@ import sys
 
 from . import __version__
 from .core import report
-from .core.scan import scan_dicomweb, scan_dimse, scan_fhir
+from .core.scan import (
+    scan_dicomweb,
+    scan_dimse,
+    scan_fhir,
+    scan_hl7v2,
+    scan_hl7v2_file,
+)
 
 BANNER = (
     "medscope {ver} — read-only medical-protocol fingerprint -> CVE recon\n"
@@ -58,6 +64,23 @@ def _build_parser() -> argparse.ArgumentParser:
     dimse.add_argument("--json", action="store_true", help="JSON output")
     dimse.add_argument("--timeout", type=float, default=10.0,
                        help="association timeout seconds (default 10)")
+
+    hl7 = sub.add_parser(
+        "hl7", help="fingerprint an HL7 v2 interface (MLLP query, or --file a "
+                    "captured message)")
+    hl7.add_argument("targets", nargs="*",
+                     help="HL7 MLLP host(s), 'host' or 'host:port' (default 2575)")
+    hl7.add_argument("--port", type=int, default=2575,
+                     help="default MLLP port when a target omits one (default 2575)")
+    hl7.add_argument("--file", dest="files", action="append", default=[],
+                     metavar="PATH",
+                     help="parse a captured HL7 message file (passive, no network); "
+                          "repeatable")
+    hl7.add_argument("--sending-app", default="MEDSCOPE",
+                     help="sending application in the probe query (default MEDSCOPE)")
+    hl7.add_argument("--json", action="store_true", help="JSON output")
+    hl7.add_argument("--timeout", type=float, default=10.0,
+                     help="MLLP timeout seconds (default 10)")
     return p
 
 
@@ -87,6 +110,15 @@ def main(argv=None) -> int:
             findings.append(scan_dimse(
                 host, port, calling_aet=args.calling_aet,
                 called_aet=args.called_aet, timeout=args.timeout))
+    elif args.command == "hl7":
+        findings = [scan_hl7v2_file(p) for p in args.files]
+        for t in args.targets:
+            host, port = _split_host_port(t, args.port)
+            findings.append(scan_hl7v2(
+                host, port, sending_app=args.sending_app, timeout=args.timeout))
+        if not findings:
+            sys.stderr.write("error: give a host:port target or --file PATH\n")
+            return 1
     else:
         scanner = _SCANNERS.get(args.command)
         if scanner is None:

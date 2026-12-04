@@ -21,6 +21,8 @@ to [wadoscope](https://github.com/AnanthapadmanabhanA/wadoscope) (the DICOMweb
   CVE-2025-0896 surface) with a generic `Server`-header fallback. ✅
 - **DICOM DIMSE** — reads the Implementation Class UID (0002,0012) and
   Implementation Version Name (0002,0013) off a real A-ASSOCIATE. ✅
+- **HL7 v2** — reads the SFT segment (vendor/version/product) and MSH-3 from an
+  MLLP reply or a captured message. ✅
 
 The v1 scope in [`DESIGN.md`](DESIGN.md) is complete. DIMSE identifies the
 underlying **toolkit** (DCMTK, dcm4che, pynetdicom, pydicom) — products built on
@@ -45,6 +47,10 @@ medscope dicomweb http://pacs.example.org:8042
 
 # fingerprint a DICOM DIMSE SCP via the association (host:port, default 104)
 medscope dimse pacs.example.org:11112 --called-aet STORESCP
+
+# fingerprint an HL7 v2 interface: active MLLP query, or a captured message
+medscope hl7 hl7.example.org:2575
+medscope hl7 --file captured_message.hl7      # fully passive, no network
 
 # several targets, JSON output, skip TLS verification (lab use)
 medscope fhir https://a/fhir https://b/fhir --json --insecure
@@ -102,11 +108,17 @@ medscope dicomweb http://127.0.0.1:8042
 MEDSCOPE_MOCK=dcmtk-vuln python3 lab/mock_dimse_scp.py 11112
 # terminal 2
 medscope dimse 127.0.0.1:11112 --called-aet MEDSCOPE-LAB
+
+# HL7 v2 — terminal 1
+MEDSCOPE_MOCK=mirth-vuln python3 lab/mock_hl7_mllp.py 2575
+# terminal 2
+medscope hl7 127.0.0.1:2575
 ```
 
 `MEDSCOPE_MOCK` profiles — FHIR: `hapi-vuln`, `hapi-patched`, `firely`,
 `unknown`; DICOMweb: `orthanc-vuln`, `orthanc-patched`, `secured`;
-DIMSE: `dcmtk-vuln`, `dcmtk-patched`, `pynetdicom`.
+DIMSE: `dcmtk-vuln`, `dcmtk-patched`, `pynetdicom`;
+HL7: `mirth-vuln`, `mirth-patched`, `no-sft`.
 
 ## Tests
 
