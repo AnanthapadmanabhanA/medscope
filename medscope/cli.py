@@ -1,14 +1,14 @@
 """medscope command-line interface.
 
-Read-only medical-protocol fingerprint -> CVE recon. v1 ships the FHIR module;
-DICOMweb and DICOM DIMSE modules are planned (see DESIGN.md).
+Read-only medical-protocol fingerprint -> CVE recon across FHIR, DICOMweb,
+DICOM DIMSE and HL7 v2 (see DESIGN.md).
 """
 from __future__ import annotations
 
 import argparse
 import sys
 
-from . import __version__
+from . import __version__, banner, ui
 from .core import report
 from .core.scan import (
     scan_dicomweb,
@@ -18,15 +18,18 @@ from .core.scan import (
     scan_hl7v2_file,
 )
 
-BANNER = (
-    "medscope {ver} — read-only medical-protocol fingerprint -> CVE recon\n"
-    "Use only against systems you are authorized to test.\n"
-).format(ver=__version__)
-
 
 def _build_parser() -> argparse.ArgumentParser:
+    # shared UI flags, available on every subcommand (before or after it)
+    ui_parent = argparse.ArgumentParser(add_help=False)
+    ui_parent.add_argument("--no-color", action="store_true",
+                           help="disable coloured output")
+    ui_parent.add_argument("--no-banner", action="store_true",
+                           help="suppress the startup banner")
+
     p = argparse.ArgumentParser(
         prog="medscope",
+        parents=[ui_parent],
         description="Fingerprint a medical service and report known CVEs "
                     "(read-only).",
     )
@@ -42,17 +45,19 @@ def _build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--timeout", type=float, default=10.0,
                         help="per-request timeout seconds (default 10)")
 
-    fhir = sub.add_parser("fhir", help="fingerprint a FHIR server via /metadata")
+    fhir = sub.add_parser("fhir", parents=[ui_parent],
+                          help="fingerprint a FHIR server via /metadata")
     _add_common(fhir, "FHIR base URL(s), e.g. https://host/fhir")
 
     dicomweb = sub.add_parser(
-        "dicomweb", help="fingerprint a DICOMweb/PACS server (Orthanc /system, "
-                         "Server header)")
+        "dicomweb", parents=[ui_parent],
+        help="fingerprint a DICOMweb/PACS server (Orthanc /system, Server header)")
     _add_common(dicomweb, "DICOMweb/PACS base URL(s), e.g. http://host:8042")
 
     dimse = sub.add_parser(
-        "dimse", help="fingerprint a DICOM DIMSE SCP via the A-ASSOCIATE "
-                      "implementation identifiers")
+        "dimse", parents=[ui_parent],
+        help="fingerprint a DICOM DIMSE SCP via the A-ASSOCIATE "
+             "implementation identifiers")
     dimse.add_argument("targets", nargs="+",
                        help="DICOM host(s), 'host' or 'host:port' (default port 104)")
     dimse.add_argument("--port", type=int, default=104,
@@ -66,8 +71,9 @@ def _build_parser() -> argparse.ArgumentParser:
                        help="association timeout seconds (default 10)")
 
     hl7 = sub.add_parser(
-        "hl7", help="fingerprint an HL7 v2 interface (MLLP query, or --file a "
-                    "captured message)")
+        "hl7", parents=[ui_parent],
+        help="fingerprint an HL7 v2 interface (MLLP query, or --file a "
+             "captured message)")
     hl7.add_argument("targets", nargs="*",
                      help="HL7 MLLP host(s), 'host' or 'host:port' (default 2575)")
     hl7.add_argument("--port", type=int, default=2575,
@@ -100,8 +106,8 @@ _SCANNERS = {"fhir": scan_fhir, "dicomweb": scan_dicomweb}
 def main(argv=None) -> int:
     args = _build_parser().parse_args(argv)
 
-    if not args.json:
-        sys.stderr.write(BANNER + "\n")
+    if not getattr(args, "no_banner", False):
+        banner.show()
 
     if args.command == "dimse":
         findings = []
@@ -130,9 +136,12 @@ def main(argv=None) -> int:
     if args.json:
         print(report.to_json(findings))
     else:
+        color = ui.want_color(sys.stdout, force_off=args.no_color)
         for f in findings:
-            print(report.to_table(f))
+            print(report.to_table(f, color=color))
             print()
+        if len(findings) > 1:
+            print(report.summary(findings, color=color))
     # exit code 2 if any confirmed-affected CVE was found, else 0
     return 2 if any(f.affected for f in findings) else 0
 
