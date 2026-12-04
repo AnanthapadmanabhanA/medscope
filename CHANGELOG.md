@@ -4,6 +4,24 @@ All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-04
+
+### Added
+- More verified DCMTK advisories (all confirmed against MITRE/CISA, mapped to the
+  version read from the DIMSE Implementation Version Name):
+  - `CVE-2024-28130` — incorrect type conversion, arbitrary code execution via a
+    crafted file (≤ 3.6.8, CVSS 7.5).
+  - `CVE-2024-34508` — dcmnet NULL-pointer segfault via an invalid DIMSE message
+    (< 3.6.9, CVSS 4.3).
+  - `CVE-2025-2357` — dcmjpls JPEG-LS decoder memory corruption (3.6.9, CVSS 6.3).
+
+### Notes
+- Deliberately excluded: Mirth `CVE-2023-37679` (MITRE confirms only a single
+  version and it overlaps the range already covered by CVE-2023-43208) and the
+  2026 dcm4chee-arc advisories (that product isn't version-fingerprintable by
+  medscope yet, so a mapping would be unverifiable). Identify broadly, assert
+  narrowly.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
