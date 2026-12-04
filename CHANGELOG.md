@@ -4,6 +4,24 @@ All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-04
+
+### Added
+- **Terminal UI.** A coloured startup banner (gradient ANSI wordmark, tagline,
+  protocol list, read-only warning) sibling to wadoscope's, plus colourised
+  findings: severity-coded CVEs (CRITICAL/HIGH/MEDIUM), `AFFECTED` in red,
+  `REVIEW` in amber, `ok` in green, product in blue, dim reasons/URLs.
+- A one-line run summary across targets (`N targets · A affected · R review`).
+- `--no-color` / `--no-banner` flags (on every subcommand), plus respect for the
+  `NO_COLOR`, `MEDSCOPE_NO_COLOR` and `MEDSCOPE_NO_BANNER` environment variables.
+
+### Behaviour
+- Colour is applied only on an interactive TTY and uses 24-bit truecolour when
+  advertised (falling back to xterm-256), so piped/redirected output (JSON, CSV,
+  `| jq`) stays clean. The banner prints to stderr; results stay on stdout.
+- No new runtime dependency (ANSI is emitted directly; `colorama` is used only if
+  already installed, for Windows consoles).
+
 ## [0.4.1] - 2026-12-04
 
 ### Added
