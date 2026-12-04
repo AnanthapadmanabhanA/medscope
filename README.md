@@ -1,5 +1,10 @@
 # medscope
 
+<p align="center">
+  <img src="docs/demo.svg" width="100%"
+       alt="medscope fingerprinting FHIR, DICOMweb, DICOM DIMSE and HL7 v2 services to known CVEs">
+</p>
+
 Read-only **medical-protocol fingerprint → CVE** recon.
 
 Point it at a medical service; it identifies the **product and version** and
@@ -24,7 +29,27 @@ to [wadoscope](https://github.com/AnanthapadmanabhanA/wadoscope) (the DICOMweb
 - **HL7 v2** — reads the SFT segment (vendor/version/product) and MSH-3 from an
   MLLP reply or a captured message. ✅
 
-The v1 scope in [`DESIGN.md`](DESIGN.md) is complete. DIMSE identifies the
+The v1 scope in [`DESIGN.md`](DESIGN.md) is complete.
+
+## What makes it different
+
+Commercial healthcare-asset platforms fingerprint medical devices and map CVEs,
+but there was no **open-source, offensive, cross-protocol** tool a pentester can
+point at a single service to get *product → version → known CVEs*. medscope fills
+that gap:
+
+- **Cross-protocol.** One tool spans FHIR, DICOMweb, DICOM DIMSE and HL7 v2 — the
+  services imaging archives, EHR interfaces and integration engines actually
+  expose.
+- **Active but read-only.** It queries the live service (or parses a captured
+  message) rather than scanning firmware images.
+- **Restraint-first.** It asserts a CVE only when a parsed version provably falls
+  in a verified advisory's range; otherwise it says `REVIEW`. Every advisory is
+  verified against a primary source. The aim is zero false positives — a medical
+  pentest report full of maybe-vulns is worse than useless.
+
+It's a tooling gap filled, not a new attack class, and it automates a step that is
+otherwise done by hand in every PACS / medical-device engagement. DIMSE identifies the
 underlying **toolkit** (DCMTK, dcm4che, pynetdicom, pydicom) — products built on
 a toolkit present its identifiers, so an Orthanc DIMSE endpoint reports DCMTK;
 use the `dicomweb` module to name the product.
@@ -128,6 +153,62 @@ medscope hl7 127.0.0.1:2575
 `unknown`; DICOMweb: `orthanc-vuln`, `orthanc-patched`, `secured`;
 DIMSE: `dcmtk-vuln`, `dcmtk-patched`, `pynetdicom`;
 HL7: `mirth-vuln`, `mirth-patched`, `no-sft`.
+
+Or run the whole tour at once — it starts all four mock labs and scans them:
+
+```bash
+bash lab/demo_run.sh
+```
+
+<details>
+<summary>Full output of <code>lab/demo_run.sh</code></summary>
+
+```text
+$ medscope fhir http://127.0.0.1:8080
+Target:  http://127.0.0.1:8080
+  protocol : fhir
+  product  : hapi-fhir  (confirmed)
+  version  : 5.3.0   [name='HAPI FHIR']
+  details  : fhirVersion=4.0.1, resourceType=CapabilityStatement
+  CVEs     :
+    [AFFECTED] CVE-2021-32053  (MEDIUM)
+               version 5.3.0 satisfies <5.4.0
+               https://nvd.nist.gov/vuln/detail/CVE-2021-32053
+
+$ medscope dicomweb http://127.0.0.1:8042
+Target:  http://127.0.0.1:8042
+  protocol : dicomweb
+  product  : orthanc  (confirmed)
+  version  : 1.5.7   [name='Orthanc']
+  details  : apiVersion=23, httpServerSecure=False
+  CVEs     :
+    [AFFECTED] CVE-2025-0896  (CRITICAL)
+               version 1.5.7 satisfies <1.5.8
+               https://www.cisa.gov/news-events/ics-medical-advisories/icsma-25-037-02
+
+$ medscope dimse 127.0.0.1:11112 --called-aet MEDSCOPE-LAB
+Target:  127.0.0.1:11112
+  protocol : dimse
+  product  : dcmtk  (confirmed)
+  version  : 3.6.8   [name='OFFIS_DCMTK_368']
+  details  : implementationClassUid=1.2.276.0.7230010.3.0.3.6.8
+  CVEs     :
+    [AFFECTED] CVE-2024-27628  (HIGH)    version 3.6.8 satisfies ==3.6.8
+    [AFFECTED] CVE-2024-28130  (HIGH)    version 3.6.8 satisfies <=3.6.8
+    [AFFECTED] CVE-2024-34509  (MEDIUM)  version 3.6.8 satisfies <3.6.9
+    [AFFECTED] CVE-2024-34508  (MEDIUM)  version 3.6.8 satisfies <3.6.9
+    [ok      ] CVE-2025-2357  (MEDIUM)   version 3.6.8 is outside ==3.6.9
+
+$ medscope hl7 127.0.0.1:2575
+Target:  127.0.0.1:2575
+  protocol : hl7v2
+  product  : mirth-connect  (confirmed)
+  version  : 4.4.0   [name='Mirth Connect']
+  details  : hl7Version=2.5.1, sendingApp=MirthConnect, sftVendor=NextGen Healthcare, sftProduct=Mirth Connect
+  CVEs     :
+    [AFFECTED] CVE-2023-43208  (CRITICAL)  version 4.4.0 satisfies <4.4.1
+```
+</details>
 
 ## Tests
 
