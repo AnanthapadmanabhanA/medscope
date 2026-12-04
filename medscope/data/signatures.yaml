@@ -29,3 +29,16 @@ dicomweb:
   "dcm4chee": dcm4chee-arc
   "DCM4CHEE": dcm4chee-arc
   "MedDream": meddream
+
+# DICOM DIMSE (classic upper-layer association on 104/11112). The Implementation
+# Class UID (0002,0012) root identifies the toolkit/vendor; the Implementation
+# Version Name (0002,0013) usually encodes the version. Matched by UID-root
+# prefix (an exact root or root + ".<suffix>"). NOTE: products built on a toolkit
+# present that toolkit's identifiers — e.g. an Orthanc DIMSE endpoint reports
+# DCMTK, because Orthanc does not override them. DIMSE therefore fingerprints the
+# underlying TOOLKIT; use the dicomweb module to identify the product (Orthanc).
+dimse:
+  "1.2.276.0.7230010.3": dcmtk
+  "1.2.40.0.13.1": dcm4che
+  "1.2.826.0.1.3680043.9.3811": pynetdicom
+  "1.2.826.0.1.3680043.8.498": pydicom

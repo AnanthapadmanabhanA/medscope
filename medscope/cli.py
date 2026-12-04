@@ -10,7 +10,7 @@ import sys
 
 from . import __version__
 from .core import report
-from .core.scan import scan_dicomweb, scan_fhir
+from .core.scan import scan_dicomweb, scan_dimse, scan_fhir
 
 BANNER = (
     "medscope {ver} — read-only medical-protocol fingerprint -> CVE recon\n"
@@ -43,7 +43,32 @@ def _build_parser() -> argparse.ArgumentParser:
         "dicomweb", help="fingerprint a DICOMweb/PACS server (Orthanc /system, "
                          "Server header)")
     _add_common(dicomweb, "DICOMweb/PACS base URL(s), e.g. http://host:8042")
+
+    dimse = sub.add_parser(
+        "dimse", help="fingerprint a DICOM DIMSE SCP via the A-ASSOCIATE "
+                      "implementation identifiers")
+    dimse.add_argument("targets", nargs="+",
+                       help="DICOM host(s), 'host' or 'host:port' (default port 104)")
+    dimse.add_argument("--port", type=int, default=104,
+                       help="default DICOM port when a target omits one (default 104)")
+    dimse.add_argument("--called-aet", default="ANY-SCP",
+                       help="called AE title (default ANY-SCP)")
+    dimse.add_argument("--calling-aet", default="MEDSCOPE",
+                       help="calling AE title (default MEDSCOPE)")
+    dimse.add_argument("--json", action="store_true", help="JSON output")
+    dimse.add_argument("--timeout", type=float, default=10.0,
+                       help="association timeout seconds (default 10)")
     return p
+
+
+def _split_host_port(target: str, default_port: int):
+    if ":" in target:
+        host, _, port = target.rpartition(":")
+        try:
+            return host, int(port)
+        except ValueError:
+            return target, default_port
+    return target, default_port
 
 
 _SCANNERS = {"fhir": scan_fhir, "dicomweb": scan_dicomweb}
@@ -52,16 +77,24 @@ _SCANNERS = {"fhir": scan_fhir, "dicomweb": scan_dicomweb}
 def main(argv=None) -> int:
     args = _build_parser().parse_args(argv)
 
-    scanner = _SCANNERS.get(args.command)
-    if scanner is None:
-        return 1
-
     if not args.json:
         sys.stderr.write(BANNER + "\n")
-    findings = [
-        scanner(t, verify_tls=not args.insecure, timeout=args.timeout)
-        for t in args.targets
-    ]
+
+    if args.command == "dimse":
+        findings = []
+        for t in args.targets:
+            host, port = _split_host_port(t, args.port)
+            findings.append(scan_dimse(
+                host, port, calling_aet=args.calling_aet,
+                called_aet=args.called_aet, timeout=args.timeout))
+    else:
+        scanner = _SCANNERS.get(args.command)
+        if scanner is None:
+            return 1
+        findings = [
+            scanner(t, verify_tls=not args.insecure, timeout=args.timeout)
+            for t in args.targets
+        ]
     if args.json:
         print(report.to_json(findings))
     else:
