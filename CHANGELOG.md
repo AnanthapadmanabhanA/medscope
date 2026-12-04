@@ -4,6 +4,30 @@ All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-04
+
+### Added
+- **HL7 v2 module** (`medscope hl7`):
+  - Pure parser reads the **SFT segment** (SFT-1 vendor / SFT-2 version / SFT-3
+    product — explicit software identity) and, as a weaker fallback, **MSH-3**
+    Sending Application. MSH-12 (HL7 version) is reported as context only.
+  - Active MLLP probe sends a single **read-only QBP^Q11 query** (never an
+    ADT/ORM/ORU that would create or update clinical data) and fingerprints the
+    reply; a fully passive `--file` mode parses a captured message with no
+    network at all.
+  - Honest by design: without an SFT segment, identification yields a product
+    hint and no version → `REVIEW`, never an asserted CVE.
+- Verified advisory `CVE-2023-43208` (Mirth Connect / NextGen < 4.4.1,
+  unauthenticated RCE, CVSS 9.8, CISA KEV — actively exploited).
+- `lab/mock_hl7_mllp.py` (`mirth-vuln` / `mirth-patched` / `no-sft` profiles).
+- 11 more tests (55 total): SFT and MSH-3 paths, MSH field-indexing, LF
+  tolerance, the no-version `REVIEW` path, MLLP framing, and a guard asserting
+  the probe query is never a clinical write.
+
+### Notes
+- HL7 identification is intentionally conservative; the SFT segment is the only
+  reliable version source and is optional, so many targets yield `REVIEW`.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

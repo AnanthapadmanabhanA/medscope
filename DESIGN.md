@@ -1,8 +1,8 @@
 # DESIGN — medical-protocol fingerprint → CVE recon tool (v1 scope)
 
-*Status: the full v1 scope below is **implemented** — FHIR, DICOMweb and DICOM
-DIMSE modules all ship (see the repo). This document is kept as the design record;
-further work (HL7 v2, more advisories) builds on it.*
+*Status: FHIR, DICOMweb, DICOM DIMSE and HL7 v2 modules all ship (see the repo).
+The v1 scope below is complete and the first v2 item (HL7 v2) is done too. This
+document is kept as the design record; further work (more advisories) builds on it.*
 
 > Honesty first (same rule as the rest of this repo): this is a **tooling-gap**
 > contribution, not a new attack class or a world-first concept. Commercial
