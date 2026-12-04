@@ -4,6 +4,29 @@ All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- **DICOM DIMSE module** (`medscope dimse`) — the flagship fingerprint:
+  establishes one read-only association (immediately released; no C-STORE, no
+  query) and reads the Implementation Class UID (0002,0012) and Implementation
+  Version Name (0002,0013) from the A-ASSOCIATE-AC, mapping them to a toolkit and
+  version. Recognizes DCMTK, dcm4che, pynetdicom and pydicom via verified UID
+  roots and version-name formats. Pure parser; pynetdicom only needed for the
+  live probe (`pip install -e ".[dicom]"`).
+- Verified DCMTK advisories: `CVE-2024-34509` (DCMTK < 3.6.9, segfault via an
+  invalid DIMSE message, CVSS 5.3) and `CVE-2024-27628` (DCMTK 3.6.8 buffer
+  overflow, CVSS 8.1).
+- `lab/mock_dimse_scp.py` — a configurable Verification SCP
+  (`dcmtk-vuln` / `dcmtk-patched` / `pynetdicom`) for a real-association demo.
+- 11 more tests (44 total): UID-root and version-name parsing, name fallback,
+  the "unparseable version → likely, never wrong" path, and end-to-end matching.
+
+### Notes
+- DIMSE fingerprints the underlying toolkit; products built on a toolkit (e.g.
+  Orthanc on DCMTK) present its identifiers. Pair with `dicomweb` to name the
+  product. With this module the DESIGN.md v1 scope is complete.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

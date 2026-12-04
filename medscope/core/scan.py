@@ -51,3 +51,23 @@ def scan_dicomweb(target: str, *, verify_tls: bool = True,
         return Finding(target=target, reachable=False,
                        detail=f"{type(exc).__name__}: {exc}")
     return build_finding(target, fp)
+
+
+def scan_dimse(host: str, port: int = 104, *, calling_aet: str = "MEDSCOPE",
+               called_aet: str = "ANY-SCP", timeout: float = 10.0) -> Finding:
+    """Full DIMSE scan for one target. Network happens only here."""
+    from ..fingerprint import dimse
+
+    target = f"{host}:{port}"
+    try:
+        fp = dimse.probe(host, port, calling_aet=calling_aet,
+                         called_aet=called_aet, timeout=timeout)
+    except Exception as exc:
+        return Finding(target=target, reachable=False,
+                       detail=f"{type(exc).__name__}: {exc}")
+
+    if not fp.identified and fp.extra.get("association") == "rejected-or-aborted":
+        return Finding(target=target, reachable=True, fingerprint=fp,
+                       detail="association rejected/aborted — the SCP may require "
+                              "a specific called AE title (try --called-aet)")
+    return build_finding(target, fp)

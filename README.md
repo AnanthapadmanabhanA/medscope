@@ -19,14 +19,19 @@ to [wadoscope](https://github.com/AnanthapadmanabhanA/wadoscope) (the DICOMweb
 - **FHIR** — fingerprint via `/metadata` CapabilityStatement. ✅
 - **DICOMweb / PACS** — Orthanc `GET /system` (exact version; also the
   CVE-2025-0896 surface) with a generic `Server`-header fallback. ✅
-- **DICOM DIMSE** — A-ASSOCIATE Implementation Class UID / Version Name. Planned.
+- **DICOM DIMSE** — reads the Implementation Class UID (0002,0012) and
+  Implementation Version Name (0002,0013) off a real A-ASSOCIATE. ✅
 
-See [`DESIGN.md`](DESIGN.md) for the full v1 scope and build order.
+The v1 scope in [`DESIGN.md`](DESIGN.md) is complete. DIMSE identifies the
+underlying **toolkit** (DCMTK, dcm4che, pynetdicom, pydicom) — products built on
+a toolkit present its identifiers, so an Orthanc DIMSE endpoint reports DCMTK;
+use the `dicomweb` module to name the product.
 
 ## Install
 
 ```bash
-pip install -e .
+pip install -e .            # FHIR + DICOMweb
+pip install -e ".[dicom]"   # also DICOM DIMSE (adds pynetdicom)
 ```
 
 ## Use
@@ -37,6 +42,9 @@ medscope fhir https://fhir.example.org/fhir
 
 # fingerprint a DICOMweb / PACS server (Orthanc /system, then Server header)
 medscope dicomweb http://pacs.example.org:8042
+
+# fingerprint a DICOM DIMSE SCP via the association (host:port, default 104)
+medscope dimse pacs.example.org:11112 --called-aet STORESCP
 
 # several targets, JSON output, skip TLS verification (lab use)
 medscope fhir https://a/fhir https://b/fhir --json --insecure
@@ -89,10 +97,16 @@ medscope fhir http://127.0.0.1:8080
 MEDSCOPE_MOCK=orthanc-vuln python3 lab/mock_dicomweb.py 8042
 # terminal 2
 medscope dicomweb http://127.0.0.1:8042
+
+# DIMSE — terminal 1 (needs the [dicom] extra)
+MEDSCOPE_MOCK=dcmtk-vuln python3 lab/mock_dimse_scp.py 11112
+# terminal 2
+medscope dimse 127.0.0.1:11112 --called-aet MEDSCOPE-LAB
 ```
 
 `MEDSCOPE_MOCK` profiles — FHIR: `hapi-vuln`, `hapi-patched`, `firely`,
-`unknown`; DICOMweb: `orthanc-vuln`, `orthanc-patched`, `secured`.
+`unknown`; DICOMweb: `orthanc-vuln`, `orthanc-patched`, `secured`;
+DIMSE: `dcmtk-vuln`, `dcmtk-patched`, `pynetdicom`.
 
 ## Tests
 

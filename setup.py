@@ -2,7 +2,7 @@ from setuptools import find_packages, setup
 
 setup(
     name="medscope",
-    version="0.2.0",
+    version="0.3.0",
     description="Read-only medical-protocol fingerprint -> CVE recon "
                 "(FHIR, DICOMweb, DICOM DIMSE).",
     author="Ananthapadmanabhan A",
