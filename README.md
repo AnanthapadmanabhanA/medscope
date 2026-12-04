@@ -32,9 +32,18 @@ use the `dicomweb` module to name the product.
 ## Install
 
 ```bash
-pip install -e .            # FHIR + DICOMweb
-pip install -e ".[dicom]"   # also DICOM DIMSE (adds pynetdicom)
+# from PyPI (distribution name is medscope-recon; you still import/run `medscope`)
+pip install medscope-recon            # FHIR + DICOMweb + HL7 v2
+pip install "medscope-recon[dicom]"   # also DICOM DIMSE (adds pynetdicom)
+
+# or from a checkout, for development
+pip install -e .
+pip install -e ".[dicom]"
 ```
+
+> The PyPI name is `medscope-recon` because `medscope` is taken there by an
+> unrelated package; the import name and CLI are still `medscope`. See
+> [`PUBLISHING.md`](PUBLISHING.md).
 
 ## Use
 
