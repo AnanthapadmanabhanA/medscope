@@ -90,6 +90,11 @@ medscope hl7 --file captured_message.hl7      # fully passive, no network
 medscope fhir https://a/fhir https://b/fhir --json --insecure
 ```
 
+Output is coloured on an interactive terminal (severity-coded findings, with a
+startup banner) and plain when piped, so `--json` / `| jq` stay clean. Disable
+with `--no-color` / `--no-banner`, or the `NO_COLOR` / `MEDSCOPE_NO_BANNER`
+environment variables.
+
 Example output:
 
 ```
