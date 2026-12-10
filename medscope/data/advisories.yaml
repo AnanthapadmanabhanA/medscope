@@ -58,6 +58,27 @@ dcmtk:
     version_spec: "==3.6.8"
     severity: high            # CVSS 3.1 8.1, CWE-120
     url: https://nvd.nist.gov/vuln/detail/CVE-2024-27628
+  - cve: CVE-2024-28130
+    summary: >-
+      Incorrect type conversion in DCMTK's DVPSSoftcopyVOI_PList::createFromImage;
+      a crafted file can lead to arbitrary code execution.
+    version_spec: "<=3.6.8"
+    severity: high            # CVSS 3.1 7.5, CWE-704
+    url: https://nvd.nist.gov/vuln/detail/CVE-2024-28130
+  - cve: CVE-2024-34508
+    summary: >-
+      dcmnet in DCMTK before 3.6.9 has a segmentation fault (NULL pointer
+      dereference) via an invalid DIMSE message — reachable over the association.
+    version_spec: "<3.6.9"
+    severity: medium          # CVSS 3.1 4.3, CWE-476
+    url: https://nvd.nist.gov/vuln/detail/CVE-2024-34508
+  - cve: CVE-2025-2357
+    summary: >-
+      Memory corruption in DCMTK's dcmjpls JPEG-LS decoder (3.6.9) when decoding
+      a crafted image; exploitable remotely, public exploit.
+    version_spec: "==3.6.9"
+    severity: medium          # CVSS 3.1 6.3, CWE-119
+    url: https://nvd.nist.gov/vuln/detail/CVE-2025-2357
 
 # Mirth Connect (NextGen Healthcare) — integration engine. Its version is
 # reliably present only when the message carries an SFT segment (SFT-2/SFT-3);

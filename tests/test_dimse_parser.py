@@ -57,19 +57,24 @@ def test_unknown_but_present_is_unconfirmed():
 
 # --- end to end: DCMTK version -> advisory matches (no network) ---
 
-def test_dcmtk_368_flags_both_cves():
+def test_dcmtk_368_flags_expected_cves():
     fp = parse_implementation(DCMTK_UID, "OFFIS_DCMTK_368")
     assert fp.version == "3.6.8"
     cves = {m.advisory.cve for m in build_finding("pacs:104", fp).affected}
-    assert cves == {"CVE-2024-27628", "CVE-2024-34509"}
+    # ==3.6.8: 27628; <=3.6.8: 28130; <3.6.9: 34508, 34509
+    assert cves == {"CVE-2024-27628", "CVE-2024-28130",
+                    "CVE-2024-34508", "CVE-2024-34509"}
 
 
-def test_dcmtk_367_flags_only_dos():
+def test_dcmtk_367_excludes_368_only_cve():
     fp = parse_implementation(DCMTK_UID, "OFFIS_DCMTK_367")
     cves = {m.advisory.cve for m in build_finding("pacs:104", fp).affected}
-    assert cves == {"CVE-2024-34509"}       # <3.6.9 yes; ==3.6.8 no
+    # <=3.6.8 and <3.6.9 match; ==3.6.8 (27628) and ==3.6.9 (2025-2357) do not
+    assert cves == {"CVE-2024-28130", "CVE-2024-34508", "CVE-2024-34509"}
 
 
-def test_dcmtk_369_is_clean():
+def test_dcmtk_369_flags_only_jpls():
+    # 3.6.9 fixes the <3.6.9 DoS bugs but is itself affected by CVE-2025-2357
     fp = parse_implementation(DCMTK_UID, "OFFIS_DCMTK_369")
-    assert build_finding("pacs:104", fp).affected == []
+    cves = {m.advisory.cve for m in build_finding("pacs:104", fp).affected}
+    assert cves == {"CVE-2025-2357"}

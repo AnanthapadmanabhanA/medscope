@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# The import package is "medscope"; the PyPI distribution name is
+# "medscope-recon" because "medscope" is already taken on PyPI by an unrelated
+# medical-visualization package. Install:  pip install medscope-recon
+name = "medscope-recon"
+dynamic = ["version"]
+description = "Read-only medical-protocol fingerprint -> CVE recon (FHIR, DICOMweb, DICOM DIMSE, HL7 v2)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ananthapadmanabhan A" }]
+keywords = [
+    "security", "pentest", "medical", "healthcare", "dicom", "dicomweb",
+    "fhir", "hl7", "fingerprint", "cve", "recon", "pacs",
+]
+dependencies = [
+    "httpx>=0.24",
+    "PyYAML>=6.0",
+    "packaging>=21.0",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: Developers",
+    "Topic :: Security",
+    "Topic :: System :: Networking :: Monitoring",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+[project.optional-dependencies]
+dicom = ["pynetdicom>=2.0", "pydicom>=2.3"]
+
+[project.urls]
+Homepage = "https://github.com/AnanthapadmanabhanA/medscope"
+Repository = "https://github.com/AnanthapadmanabhanA/medscope"
+Issues = "https://github.com/AnanthapadmanabhanA/medscope/issues"
+Changelog = "https://github.com/AnanthapadmanabhanA/medscope/blob/main/CHANGELOG.md"
+
+[project.scripts]
+medscope = "medscope.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "medscope.version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["medscope*"]
+exclude = ["tests*", "lab*"]
+
+[tool.setuptools.package-data]
+medscope = ["data/*.yaml"]

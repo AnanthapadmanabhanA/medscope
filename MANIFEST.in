@@ -1,0 +1,2 @@
+include README.md CHANGELOG.md DESIGN.md LICENSE
+recursive-include medscope/data *.yaml
