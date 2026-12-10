@@ -67,6 +67,22 @@ class CveMatch:
 
 
 @dataclass
+class PostureNote:
+    """A read-only exposure / configuration observation about a service.
+
+    Separate from a CVE: a CVE is "this known vulnerability applies to this
+    version"; a posture note is "this service is reachable/misconfigured in a way
+    that matters", e.g. an unauthenticated query succeeded or a DICOM node accepts
+    C-STORE. Never carries PHI — only reachability, counts and config flags.
+    """
+
+    check: str          # short id, e.g. "unauth-query", "promiscuous-aet"
+    status: str         # "exposed" | "protected" | "info" | "unknown"
+    severity: str       # critical/high/medium/low/info
+    detail: str
+
+
+@dataclass
 class Finding:
     """The full result for one target."""
 
@@ -74,7 +90,8 @@ class Finding:
     reachable: bool = False
     detail: str = ""
     fingerprint: Optional[ProductVersion] = None
-    matches: list = field(default_factory=list)   # list[CveMatch]
+    matches: list = field(default_factory=list)    # list[CveMatch]
+    posture: list = field(default_factory=list)    # list[PostureNote]
 
     @property
     def affected(self) -> list:
@@ -83,3 +100,7 @@ class Finding:
     @property
     def review(self) -> list:
         return [m for m in self.matches if m.status == "review"]
+
+    @property
+    def exposed(self) -> list:
+        return [p for p in self.posture if p.status == "exposed"]

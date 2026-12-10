@@ -17,7 +17,12 @@ import os
 import sys
 
 from pynetdicom import AE, evt
-from pynetdicom.sop_class import Verification
+from pynetdicom.sop_class import (
+    CTImageStorage,
+    StudyRootQueryRetrieveInformationModelFind,
+    StudyRootQueryRetrieveInformationModelMove,
+    Verification,
+)
 
 _PROFILES = {
     "dcmtk-vuln": ("1.2.276.0.7230010.3.0.3.6.8", "OFFIS_DCMTK_368"),
@@ -34,7 +39,12 @@ if __name__ == "__main__":
     profile = os.environ.get("MEDSCOPE_MOCK", "dcmtk-vuln")
 
     ae = AE(ae_title="MEDSCOPE-LAB")
+    # accept C-ECHO plus storage and query/retrieve so capability enumeration
+    # sees a realistic exposed surface
     ae.add_supported_context(Verification)
+    ae.add_supported_context(CTImageStorage)
+    ae.add_supported_context(StudyRootQueryRetrieveInformationModelFind)
+    ae.add_supported_context(StudyRootQueryRetrieveInformationModelMove)
     if profile in _PROFILES:
         uid, name = _PROFILES[profile]
         ae.implementation_class_uid = uid

@@ -22,10 +22,17 @@ from .core.scan import (
 def _build_parser() -> argparse.ArgumentParser:
     # shared UI flags, available on every subcommand (before or after it)
     ui_parent = argparse.ArgumentParser(add_help=False)
+    # default=SUPPRESS so a flag given before the subcommand isn't reset to its
+    # default when the subparser (which shares this parent) parses afterwards.
     ui_parent.add_argument("--no-color", action="store_true",
+                           default=argparse.SUPPRESS,
                            help="disable coloured output")
     ui_parent.add_argument("--no-banner", action="store_true",
+                           default=argparse.SUPPRESS,
                            help="suppress the startup banner")
+    ui_parent.add_argument("--no-posture", action="store_true",
+                           default=argparse.SUPPRESS,
+                           help="skip the exposure-posture checks (fingerprint only)")
 
     p = argparse.ArgumentParser(
         prog="medscope",
@@ -109,19 +116,22 @@ def main(argv=None) -> int:
     if not getattr(args, "no_banner", False):
         banner.show()
 
+    posture = not getattr(args, "no_posture", False)
+
     if args.command == "dimse":
         findings = []
         for t in args.targets:
             host, port = _split_host_port(t, args.port)
             findings.append(scan_dimse(
                 host, port, calling_aet=args.calling_aet,
-                called_aet=args.called_aet, timeout=args.timeout))
+                called_aet=args.called_aet, timeout=args.timeout, posture=posture))
     elif args.command == "hl7":
         findings = [scan_hl7v2_file(p) for p in args.files]
         for t in args.targets:
             host, port = _split_host_port(t, args.port)
             findings.append(scan_hl7v2(
-                host, port, sending_app=args.sending_app, timeout=args.timeout))
+                host, port, sending_app=args.sending_app, timeout=args.timeout,
+                posture=posture))
         if not findings:
             sys.stderr.write("error: give a host:port target or --file PATH\n")
             return 1
@@ -130,13 +140,14 @@ def main(argv=None) -> int:
         if scanner is None:
             return 1
         findings = [
-            scanner(t, verify_tls=not args.insecure, timeout=args.timeout)
+            scanner(t, verify_tls=not args.insecure, timeout=args.timeout,
+                    posture=posture)
             for t in args.targets
         ]
     if args.json:
         print(report.to_json(findings))
     else:
-        color = ui.want_color(sys.stdout, force_off=args.no_color)
+        color = ui.want_color(sys.stdout, force_off=getattr(args, "no_color", False))
         for f in findings:
             print(report.to_table(f, color=color))
             print()
