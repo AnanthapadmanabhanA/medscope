@@ -22,7 +22,7 @@ from __future__ import annotations
 from typing import Optional
 
 from ..core.data import load_signatures
-from ..core.model import ProductVersion
+from ..core.model import PostureNote, ProductVersion
 
 PROTOCOL = "hl7v2"
 
@@ -127,3 +127,13 @@ def probe(host: str, port: int, *, sending_app: str = "MEDSCOPE",
         pv.extra["response"] = "none"
         return pv
     return fingerprint_message(reply)
+
+
+def posture_responded(responded: bool) -> list:
+    """Pure: an ACK to an unauthenticated MLLP query is itself an exposure signal."""
+    if responded:
+        return [PostureNote(
+            "unauth-ack", "exposed", "low",
+            "the MLLP listener accepted and replied to an unauthenticated message "
+            "(no transport authentication on the interface)")]
+    return []

@@ -33,7 +33,7 @@ def _system(version: str, secure: bool) -> dict:
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         profile = os.environ.get("MEDSCOPE_MOCK", "orthanc-vuln")
-        path = self.path.rstrip("/")
+        path = self.path.split("?")[0].rstrip("/")
 
         if profile == "secured":
             # auth on: /system is protected; only a proxy-style banner leaks
@@ -50,6 +50,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif path in ("/studies", "/dicom-web/studies"):
+            # exposure probe: an insecure server answers QIDO without auth
+            if secure:
+                self.send_response(401)
+                self.end_headers()
+            else:
+                body = json.dumps([{"0020000D": {"vr": "UI", "Value": ["1.2.x"]}}]).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/dicom+json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
         else:
             self.send_response(200)
             self.end_headers()

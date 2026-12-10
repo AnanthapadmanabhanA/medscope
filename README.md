@@ -28,6 +28,11 @@ to [wadoscope](https://github.com/AnanthapadmanabhanA/wadoscope) (the DICOMweb
   Implementation Version Name (0002,0013) off a real A-ASSOCIATE. ✅
 - **HL7 v2** — reads the SFT segment (vendor/version/product) and MSH-3 from an
   MLLP reply or a captured message. ✅
+- **Exposure posture** (all protocols, on by default) — beyond "what is it",
+  medscope also reports **is it exposed**: unauthenticated FHIR queries, open
+  DICOMweb QIDO, DICOM nodes that accept C-STORE/C-FIND or any AE title, and HL7
+  listeners that answer unauthenticated. Read-only and count-only — it never
+  retrieves or prints records or PHI. Turn it off with `--no-posture`.
 
 The v1 scope in [`DESIGN.md`](DESIGN.md) is complete.
 

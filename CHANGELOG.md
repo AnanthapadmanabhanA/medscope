@@ -4,6 +4,36 @@ All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-10
+
+### Added
+- **Exposure-posture layer** — on by default, read-only, alongside the
+  fingerprint and CVEs. Turns "what is it + known CVEs" into "…and is it
+  exposed", which is the finding that matters most in a medical pentest:
+  - **FHIR** — reads the CapabilityStatement's declared `security` (SMART/OAuth
+    vs none), probes `/.well-known/smart-configuration`, and runs an
+    **unauthenticated `Patient` count query** (`_summary=count`, so a count only
+    — never any records/PHI).
+  - **DICOMweb** — surfaces Orthanc `IsHttpServerSecure=false` and tests whether
+    **QIDO `/studies` is reachable unauthenticated** (reachability + study count
+    only, patient identifiers never read out).
+  - **DICOM DIMSE** — **capability enumeration**: one association offering
+    Storage/Query/Retrieve SOP classes reveals which operations the SCP accepts
+    (C-STORE / C-FIND / C-MOVE), plus a **promiscuous called-AE** check (accepts
+    an arbitrary AE title → no whitelisting). Association-only; nothing is stored
+    or queried.
+  - **HL7 v2** — flags that the MLLP listener accepted and replied to an
+    unauthenticated message.
+- Posture findings render in a colour-coded `Posture:` section (EXPOSED by
+  severity / `ok` / info) and in JSON; the run summary gains an `exposed` count.
+- `--no-posture` to skip the posture checks (fingerprint only).
+- Mock labs extended with posture scenarios (FHIR `secured`, DICOMweb QIDO,
+  DIMSE Storage/Q-R contexts); 16 more tests (78 total).
+
+### Safety
+- Posture is strictly read-only and count-only: no records, images or PHI are
+  retrieved or printed; DIMSE stays association-only.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added

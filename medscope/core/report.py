@@ -39,6 +39,15 @@ def to_dict(f: Finding) -> dict:
             }
             for m in f.matches
         ],
+        "posture": [
+            {
+                "check": p.check,
+                "status": p.status,
+                "severity": p.severity,
+                "detail": p.detail,
+            }
+            for p in f.posture
+        ],
     }
 
 
@@ -63,6 +72,7 @@ def to_table(f: Finding, color: bool = False) -> str:
             lines.append(f"  note     : {f.detail}")
         if fp and fp.extra:
             lines.append(f"  details  : {ui.d(_fmt_extra(fp.extra), color)}")
+        lines += _posture_lines(f, color)
         return "\n".join(lines)
 
     lines.append(f"  protocol : {fp.protocol}")
@@ -77,19 +87,42 @@ def to_table(f: Finding, color: bool = False) -> str:
         lines.append("  CVEs     : " + ui.d(
             "none recorded in medscope's DB for this product — "
             "review NVD/vendor advisories manually", color))
-        return "\n".join(lines)
+    else:
+        lines.append("  CVEs     :")
+        for m in f.matches:
+            label = _STATUS_LABEL.get(m.status, m.status)
+            label_c = ui.c(f"[{label:8}]", ui.status_rgb(m.status), color,
+                           bold=(m.status == "affected"))
+            sev = (m.advisory.severity or "?").upper()
+            sev_c = ui.c(sev, ui.severity_rgb(m.advisory.severity), color)
+            lines.append(f"    {label_c} {m.advisory.cve}  ({sev_c})")
+            lines.append(f"               {ui.d(m.reason, color)}")
+            lines.append(f"               {ui.d(m.advisory.url, color)}")
 
-    lines.append("  CVEs     :")
-    for m in f.matches:
-        label = _STATUS_LABEL.get(m.status, m.status)
-        label_c = ui.c(f"[{label:8}]", ui.status_rgb(m.status), color,
-                       bold=(m.status == "affected"))
-        sev = (m.advisory.severity or "?").upper()
-        sev_c = ui.c(sev, ui.severity_rgb(m.advisory.severity), color)
-        lines.append(f"    {label_c} {m.advisory.cve}  ({sev_c})")
-        lines.append(f"               {ui.d(m.reason, color)}")
-        lines.append(f"               {ui.d(m.advisory.url, color)}")
+    lines += _posture_lines(f, color)
     return "\n".join(lines)
+
+
+_POSTURE_ORDER = {"exposed": 0, "unknown": 1, "info": 2, "protected": 3}
+
+
+def _posture_lines(f: Finding, color: bool) -> list:
+    if not f.posture:
+        return []
+    from .model import SEVERITY_ORDER
+    notes = sorted(f.posture, key=lambda p: (_POSTURE_ORDER.get(p.status, 9),
+                                             -SEVERITY_ORDER.get(p.severity, 0)))
+    out = ["  Posture  :"]
+    for p in notes:
+        if p.status == "exposed":
+            text = f"EXPOSED {p.severity.upper()}"
+            tag = ui.c(f"[{text:<16}]", ui.severity_rgb(p.severity), color, bold=True)
+        elif p.status == "protected":
+            tag = ui.c(f"[{'ok':<16}]", ui.STATUS_RGB["not-affected"], color)
+        else:
+            tag = ui.d(f"[{p.status:<16}]", color)
+        out.append(f"    {tag} {p.detail}")
+    return out
 
 
 def _fmt_extra(extra: dict) -> str:
@@ -100,12 +133,16 @@ def summary(findings: list, color: bool = False) -> str:
     """One-line run summary across all findings."""
     n = len(findings)
     affected = sum(1 for f in findings if f.affected)
+    exposed = sum(1 for f in findings if f.exposed)
     review = sum(1 for f in findings if f.review and not f.affected)
     unreached = sum(1 for f in findings if not f.reachable)
     parts = [ui.d(f"{n} target" + ("s" if n != 1 else ""), color)]
     parts.append(ui.c(f"{affected} affected", ui.STATUS_RGB["affected"], color,
                       bold=bool(affected)) if affected
                  else ui.d("0 affected", color))
+    parts.append(ui.c(f"{exposed} exposed", ui.severity_rgb("high"), color,
+                      bold=bool(exposed)) if exposed
+                 else ui.d("0 exposed", color))
     parts.append(ui.c(f"{review} review", ui.STATUS_RGB["review"], color)
                  if review else ui.d("0 review", color))
     if unreached:
